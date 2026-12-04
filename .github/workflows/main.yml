@@ -1,0 +1,48 @@
+
+name: Build TriLingua OCR Android App
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Download OCR language models
+        run: |
+          mkdir -p app/src/main/assets/tessdata
+          curl -L --fail https://github.com/tesseract-ocr/tessdata_fast/raw/refs/heads/main/eng.traineddata -o app/src/main/assets/tessdata/eng.traineddata
+          curl -L --fail https://github.com/tesseract-ocr/tessdata_fast/raw/refs/heads/main/tam.traineddata -o app/src/main/assets/tessdata/tam.traineddata
+          curl -L --fail https://github.com/tesseract-ocr/tessdata_fast/raw/refs/heads/main/sin.traineddata -o app/src/main/assets/tessdata/sin.traineddata
+
+      - name: Build APK
+        run: gradle assembleDebug
+
+      - name: Build Android App Bundle
+        run: gradle bundleRelease
+
+      - name: Save APK and AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: TriLingua-OCR
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/bundle/release/*.aab
